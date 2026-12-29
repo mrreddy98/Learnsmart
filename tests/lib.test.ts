@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { addDays, buildPlan, today } from '../lib/plan';
-import { scoreByTopic, weakTopics } from '../lib/quiz';
+import { joinSets, splitText } from '../lib/parts';
+import { pickQuestions, scoreByTopic, weakTopics } from '../lib/quiz';
 import { applyItems, clearSent, EMPTY, itemKey, toItem, type Saved } from '../lib/items';
 import { groupReaders } from '../lib/readers';
 import { segments } from '../lib/segments';
-import type { Point, Question } from '../lib/types';
+import type { Point, Question, StudySet } from '../lib/types';
 
 const START = '2027-01-28';
 const topics = ['A', 'B', 'C', 'D', 'E'];
@@ -102,5 +103,33 @@ describe('groupReaders', () => {
     const row = { reader_id: '1', name: '', email: 'a@x.com', doc_id: 'doc', learnt: 5, focus: 2, last_active: '2027-01-01' };
     const readers = groupReaders([{ ...row, reader_id: '2', doc_id: null, last_active: null }, row, { ...row, doc_id: 'removed' }], library);
     expect(readers.map((r) => [r.id, r.name, r.learnt, r.focus, r.documents.length])).toEqual([['1', 'a@x.com', 3, 0, 1], ['2', 'a@x.com', 0, 0, 0]]);
+  });
+});
+
+describe('long documents', () => {
+  it('splits text without losing any, close to even', () => {
+    const text = Array.from({ length: 9000 }, (_, n) => `Line ${n} holds a full sentence about cells.`).join('\n');
+    const parts = splitText(text, 50_000);
+    expect(parts.join('')).toBe(text);
+    expect(parts.every((part) => part.length < 60_000 && part.length > 30_000)).toBe(true);
+    expect(parts.slice(1).every((part) => part.startsWith('Line'))).toBe(true);
+    expect(splitText('short')).toEqual(['short']);
+    expect(splitText('x'.repeat(120_000), 50_000).join('')).toHaveLength(120_000);
+  });
+  it('joins parts and keeps section names unique', () => {
+    const set = (): StudySet => ({
+      title: 'T', mode: 'basic', notice: null,
+      topics: [{ title: 'Intro', body: 'b', points: [] }],
+      questions: [{ topic: 'Intro', question: 'q', options: [], answer_index: 0, explanation: '', source: '' }],
+    });
+    const joined = joinSets([set(), set(), set()]);
+    expect(joined.topics.map((t) => t.title)).toEqual(['Intro', 'Intro (2)', 'Intro (3)']);
+    expect(joined.questions.map((q) => q.topic)).toEqual(['Intro', 'Intro (2)', 'Intro (3)']);
+  });
+  it('asks at most 20 different questions', () => {
+    const questions = Array.from({ length: 50 }, (_, n) => ({ topic: String(n) }) as Question);
+    const picked = pickQuestions(questions);
+    expect(new Set(picked).size).toBe(20);
+    expect(pickQuestions(questions.slice(0, 5))).toHaveLength(5);
   });
 });

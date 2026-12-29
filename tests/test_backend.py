@@ -159,7 +159,6 @@ def test_uploads(client):
         ("a.pdf", b"not a pdf", 422),
         ("a.txt", b"\xff\xfe\x00", 422),
         ("a.txt", b"", 422),
-        ("a.txt", b"x" * 60_001, 422),
         ("a.txt", b"x" * (main.MAX_UPLOAD + 1), 413),
     ]:
         assert client.post("/api/extract", files={"file": (name, data)}).status_code == status
@@ -234,3 +233,30 @@ def test_library_build(tmp_path):
     build_library(content, out)
     assert (out / "biology-plant-energy.json").read_bytes() == first
     assert not (out / "biology-same-notes.json").exists()
+
+
+def test_long_documents_are_accepted(client, monkeypatch):
+    chapter = "# Chapter {n}\nTopic {n} explains how cells number {n} store energy in the membrane. " + "Plants turn light into sugar during the long day. " * 20
+    text = "\n".join(chapter.replace("{n}", str(n)) for n in range(100))
+    monkeypatch.setenv("GEMINI_API_KEY", "key")  # too long for AI, so no call is made
+    response = client.post("/api/study", json={"text": text})
+    body = response.json()
+    assert response.status_code == 200 and len(body["topics"]) == 100 and len(body["questions"]) == 30
+    assert "too long" in body["notice"]
+    assert client.post("/api/study", json={"text": "x" * 400_001}).status_code == 422
+
+
+def test_pdf_pages_lose_headers_and_page_numbers(client):
+    lines = [line for line in NOTES.splitlines() if line and not line.startswith("#")]
+    pages = [f"My Book\n{line}\nPage {n}" for n, line in enumerate(lines, 1)]
+    body = client.post("/api/study", json={"text": "\f".join(pages)}).json()
+    text = " ".join(topic["body"] for topic in body["topics"])
+    assert "My Book" not in text and "Page 3" not in text and "rubisco" in text
+
+
+def test_documents_without_a_quiz_keep_their_checklist(client):
+    same = " ".join(f"Cells store energy {n} as sugar and release oxygen." for n in range(9))
+    telugu = "# జీవశాస్త్రం\nమొక్కలు కాంతిని ఉపయోగించి ఆహారాన్ని తయారు చేసుకుంటాయి. ఇది ఆకులలో జరుగుతుంది మరియు ఆక్సిజన్ విడుదలవుతుంది. వేర్లు నేల నుండి నీటిని తీసుకుంటాయి మరియు పంపుతాయి."
+    for text in (same, telugu):
+        body = client.post("/api/study", json={"text": text}).json()
+        assert body["questions"] == [] and sum(len(t["points"]) for t in body["topics"]) >= 3

@@ -7,7 +7,6 @@ from collections import Counter
 from docx import Document
 from pypdf import PdfReader
 
-MAX_PAGES = 300
 
 
 class NotesError(ValueError):
@@ -28,6 +27,16 @@ def drop_page_furniture(pages: list[str]) -> list[str]:
     repeated = {line for line, count in seen.items() if len(pages) > 3 and count > len(pages) / 2}
     number = re.compile(r"(?:page )?\d{1,4}(?: of \d{1,4})?", re.IGNORECASE)
     return ["\n".join(x for x in page if x not in repeated and not number.fullmatch(x)) for page in lines]
+
+
+def tidy(text: str) -> str:
+    """Clean pasted text, or PDF pages separated by form feeds."""
+    if "\f" in text:
+        text = "\n\n".join(drop_page_furniture(text.split("\f")))
+        # Rejoin words split across lines, and lines split in mid-sentence.
+        text = re.sub(r"(\w)-\n(\w)", r"\1\2", text)
+        text = re.sub(r"(?<=[a-z,;])\n(?=[a-z(])", " ", text)
+    return clean(text)
 
 
 def read_docx(data: bytes) -> str:
@@ -58,18 +67,12 @@ def read_pdf(data: bytes) -> str:
         reader = PdfReader(io.BytesIO(data))
         if reader.is_encrypted and not reader.decrypt(""):
             raise NotesError("This PDF has a password. Remove it and upload the file again.")
-        if len(reader.pages) > MAX_PAGES:
-            raise NotesError(f"This PDF has more than {MAX_PAGES} pages. Upload one chapter at a time.")
         pages = [page.extract_text() or "" for page in reader.pages]
     except NotesError:
         raise
     except Exception as error:  # pypdf raises many types for damaged files
         raise NotesError("This PDF could not be read. Try saving it again, or paste the text.") from error
-    text = "\n\n".join(drop_page_furniture(pages))
-    # Rejoin words split across lines, and lines split in mid-sentence.
-    text = re.sub(r"(\w)-\n(\w)", r"\1\2", text)
-    text = re.sub(r"(?<=[a-z,;])\n(?=[a-z(])", " ", text)
-    text = clean(text)
+    text = tidy("\f".join(pages) + "\f")
     if not text:
         raise NotesError("No text was found in this PDF. It may be a scan. Paste the text instead.")
     return text

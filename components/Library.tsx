@@ -2,12 +2,14 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import { documentPath, useLibrary } from '@/lib/added';
 import { count, useSaved } from '@/lib/progress';
 import type { LibraryEntry } from '@/lib/types';
 import { ProgressBar } from './ProgressBar';
 import { WhereSaved } from './WhereSaved';
 
-export function Library({ entries }: { entries: LibraryEntry[] }) {
+export function Library({ entries: published }: { entries: LibraryEntry[] }) {
+  const { entries, failed } = useLibrary(published);
   const saved = useSaved();
   const [search, setSearch] = useState('');
   const query = search.trim().toLowerCase();
@@ -30,6 +32,7 @@ export function Library({ entries }: { entries: LibraryEntry[] }) {
         </section>
       </div>
 
+      {failed && <p className="warning" role="alert">Some documents could not be loaded. Refresh the page to try again.</p>}
       {entries.length === 0 ? (
         <p>There are no documents yet. You can still study <Link href="/notes">your own notes</Link>.</p>
       ) : (
@@ -47,7 +50,7 @@ export function Library({ entries }: { entries: LibraryEntry[] }) {
             {shown.filter((entry) => entry.subject === subject).map((entry) => (
               <li key={entry.id}>
                 <div>
-                  <h3><Link href={`/read/${encodeURIComponent(entry.id)}`}>{entry.title}</Link></h3>
+                  <h3><Link href={documentPath(entry.id)}>{entry.title}</Link></h3>
                   <p>{entry.sections} {entry.sections === 1 ? 'section' : 'sections'}</p>
                 </div>
                 <ProgressBar {...count(entry.points, saved?.marks[entry.id])} />

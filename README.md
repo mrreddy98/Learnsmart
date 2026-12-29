@@ -14,7 +14,11 @@ A shared study library. Every document is a checklist: readers tick off what the
 
 Without an account, progress is saved in the reader's own browser.
 
-## Add documents
+## Add documents from the app
+
+With accounts turned on, a library owner can open `/manage`, upload a file of any size and choose who can read it: everyone, or signed-in readers only. These documents are stored in Supabase, not in this repository.
+
+## Add documents through the repository
 
 1. Put PDF, Word (.docx), TXT or MD files in `content/`, in one folder per subject.
 2. Run `python -m learnsmart.library`.
@@ -29,16 +33,18 @@ Without a key, LearnSmart picks key sentences and writes fill-in-the-blank quest
 ## Turn on accounts
 
 1. Create a project at https://supabase.com.
-2. In its SQL editor, run `supabase/migrations/20261230020000_accounts.sql` once. With the Supabase CLI, use `supabase link` and `supabase db push` instead.
+2. In its SQL editor, run each file in `supabase/migrations/` once, in order. With the Supabase CLI, use `supabase link` and `supabase db push` instead.
 3. Put your project's `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in `.env.production`, then build again. Never use the secret or service_role key.
 4. In Supabase, set the site address under Authentication, URL Configuration.
-5. Supabase's built-in email reaches only your own team. Either connect an email service (SMTP), or turn off "Confirm email" for the Email provider. There is no password reset yet.
+5. Supabase's built-in email reaches only your own team. Either connect an email service (SMTP), or turn off "Confirm email" for the Email provider.
 6. Create your own account in the app, then make yourself an owner in the SQL editor:
 
 ```sql
 insert into public.library_owners
 select id from auth.users where email = 'you@example.com';
 ```
+
+Readers choose 3 recovery questions when they create an account. One right answer resets a forgotten password, and owners need all three. After 5 wrong tries for an email, resets for it are locked for a day.
 
 Owners see each reader's name, email and progress on library documents at `/readers`. They cannot see readers' own notes.
 

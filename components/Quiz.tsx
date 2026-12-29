@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { setMarks } from '@/lib/progress';
-import { scoreByTopic, weakTopics } from '@/lib/quiz';
+import { pickQuestions, scoreByTopic, weakTopics } from '@/lib/quiz';
 import type { StudyDocument } from '@/lib/types';
 
 export function Quiz({ document }: { document: StudyDocument }) {
-  const { questions, topics } = document.study;
+  const { topics } = document.study;
+  const [questions, setQuestions] = useState(() => pickQuestions(document.study.questions));
   const [answers, setAnswers] = useState<number[]>([]);
   const [position, setPosition] = useState(0);
   const [marked, setMarked] = useState(false);
@@ -18,6 +19,8 @@ export function Quiz({ document }: { document: StudyDocument }) {
     if (first.current) first.current = false;
     else heading.current?.focus();
   }, [position]);
+
+  if (questions.length === 0) return <p>There is no quiz for this document. Its text did not have enough different words to write good questions.</p>;
 
   if (position === questions.length) {
     const scores = scoreByTopic(questions, answers);
@@ -44,7 +47,7 @@ export function Quiz({ document }: { document: StudyDocument }) {
           </button>
         )}
         <p role="status">{marked && 'Added to your focus list.'}</p>
-        <button type="button" className="button button-quiet" onClick={() => { setAnswers([]); setPosition(0); setMarked(false); }}>
+        <button type="button" className="button button-quiet" onClick={() => { setQuestions(pickQuestions(document.study.questions)); setAnswers([]); setPosition(0); setMarked(false); }}>
           Take the quiz again
         </button>
       </section>

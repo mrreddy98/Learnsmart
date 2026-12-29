@@ -7,8 +7,9 @@ from fastapi import FastAPI, HTTPException, Request, UploadFile
 
 from .ai import AIError, build_ai
 from .basic import build_basic
-from .models import MAX_NOTES, ExtractedText, StudyRequest, StudySet
-from .text import NotesError, clean, read_upload
+from .library import AI_LIMIT, quiz_size
+from .models import ExtractedText, StudyRequest, StudySet
+from .text import NotesError, read_upload, tidy
 
 logger = logging.getLogger("learnsmart")
 app = FastAPI(title="LearnSmart", docs_url="/api/docs", openapi_url="/api/openapi.json", redoc_url=None)
@@ -38,34 +39,38 @@ def health() -> dict[str, bool]:
 
 @app.post("/api/extract")
 def extract(file: UploadFile) -> ExtractedText:
+    """Read a Word file. The app takes the pictures out first, and reads other types itself."""
     data = file.file.read(MAX_UPLOAD + 1)
     if len(data) > MAX_UPLOAD:
-        raise HTTPException(413, "This file is over 4 MB. Upload a smaller one, or paste the text.")
+        raise HTTPException(413, "This file has too much text to read at once. Split it into two files.")
     try:
-        text = read_upload(file.filename or "", data)
+        return ExtractedText(text=read_upload(file.filename or "", data))
     except NotesError as error:
         raise HTTPException(422, str(error)) from error
-    if len(text) > MAX_NOTES:
-        raise HTTPException(422, f"This file has over {MAX_NOTES:,} characters. Upload one chapter at a time.")
-    return ExtractedText(text=text)
 
 
 @app.post("/api/study")
 def study(body: StudyRequest, request: Request) -> StudySet:
-    notes = clean(body.text)
+    return make_set(tidy(body.text), body.question_count, request)
+
+
+def make_set(notes: str, question_count: int | None, request: Request) -> StudySet:
     api_key = os.getenv("GEMINI_API_KEY")
     notice = None
     try:
         # Also rejects notes that are too short before any AI call is made.
-        basic = build_basic(notes, body.question_count)
+        question_count = question_count or quiz_size(len(build_basic(notes, 5).topics))
+        basic = build_basic(notes, question_count)
     except NotesError as error:
         raise HTTPException(422, str(error)) from error
-    if api_key:
+    if api_key and len(notes) > AI_LIMIT:
+        notice = "This document is too long for the AI, so it was made in basic mode."
+    elif api_key:
         forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
         visitor = forwarded or (request.client.host if request.client else "unknown")
         if ai_allowed(visitor, int(os.getenv("AI_REQUESTS_PER_HOUR") or 10)):
             try:
-                return build_ai(basic, body.question_count, api_key)
+                return build_ai(basic, question_count, api_key)
             except AIError as error:
                 logger.warning("Using basic mode: %s", error)
                 notice = "The AI is not available right now, so this set was made in basic mode."

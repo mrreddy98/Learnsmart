@@ -20,7 +20,7 @@ from .text import NotesError, read_upload
 
 ROOT = Path(__file__).resolve().parent.parent
 FILE_TYPES = {".pdf", ".docx", ".txt", ".md"}
-AI_LIMIT = 40_000  # characters sent to the AI at once
+AI_LIMIT = 60_000  # characters sent to the AI at once
 
 
 def slug(text: str) -> str:

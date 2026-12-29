@@ -1,12 +1,12 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
-import { createStudySet, getHealth, readFile } from '@/lib/api';
+import { documentPath } from '@/lib/added';
+import { createStudySet, getHealth } from '@/lib/api';
+import { readFile } from '@/lib/files';
 import { addNotes, count, deleteNotes, useSaved } from '@/lib/progress';
-import { DocumentView } from './DocumentView';
+import { AddedDocument } from './AddedDocument';
 import { ProgressBar } from './ProgressBar';
-
-const MAX_NOTES = 60_000;
 
 export function MyNotes() {
   const saved = useSaved();
@@ -31,7 +31,7 @@ export function MyNotes() {
     return (
       <>
         <p className="back"><a href="#">Back to my notes</a></p>
-        <DocumentView key={open.id} document={open} />
+        <AddedDocument key={open.id} id={open.id} />
       </>
     );
   }
@@ -50,17 +50,16 @@ export function MyNotes() {
 
   const upload = (file: File) =>
     run('Reading your file…', async () => {
-      if (file.size > 4 * 1024 * 1024) throw new Error('This file is over 4 MB. Upload a smaller one, or paste the text.');
-      setText((await readFile(file)).text);
+      setText(await readFile(file, setBusy));
       setTitle((before) => before || file.name.replace(/\.[^.]+$/, ''));
     });
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     run(ai ? 'Making your checklist. This can take up to a minute…' : 'Making your checklist…', async () => {
-      const study = await createStudySet(text, 8);
+      const study = await createStudySet(text, setBusy);
       const id = `my-${crypto.randomUUID()}`;
-      addNotes({ id, subject: 'My notes', title: title.trim() || study.title, study });
+      await addNotes({ id, subject: 'My notes', title: title.trim() || study.title, study });
       setText('');
       setTitle('');
       window.location.hash = id;
@@ -78,7 +77,7 @@ export function MyNotes() {
         </label>
         <label>Title (optional) <input value={title} maxLength={100} onChange={(event) => setTitle(event.target.value)} /></label>
         <label>Notes
-          <textarea className="paper-input" rows={12} required maxLength={MAX_NOTES} value={text} placeholder="Paste your notes here"
+          <textarea className="paper-input" rows={12} required value={text} placeholder="Paste your notes here"
             onChange={(event) => setText(event.target.value)} />
         </label>
         <p className="small">
@@ -95,13 +94,13 @@ export function MyNotes() {
             {saved.notes.map((document) => (
               <li key={document.id}>
                 <div>
-                  <h3><a href={`#${document.id}`}>{document.title}</a></h3>
+                  <h3><a href={documentPath(document.id)}>{document.title}</a></h3>
                   <button type="button" className="link-button"
                     onClick={() => { if (window.confirm(`Delete “${document.title}” and its progress?`)) deleteNotes(document.id); }}>
                     Delete<span className="visually-hidden"> {document.title}</span>
                   </button>
                 </div>
-                <ProgressBar {...count([...new Set(document.study.topics.flatMap((topic) => topic.points.map((point) => point.id)))], saved.marks[document.id])} />
+                <ProgressBar {...count(document.points, saved.marks[document.id])} />
               </li>
             ))}
           </ul>

@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { accountsOn, supabase, useAccount } from '@/lib/account';
-import { groupReaders, type ProgressRow, type Reader } from '@/lib/readers';
+import { useLibrary } from '@/lib/added';
+import { groupReaders, type ProgressRow } from '@/lib/readers';
 import type { LibraryEntry } from '@/lib/types';
 import { ProgressBar } from './ProgressBar';
 
@@ -19,25 +20,27 @@ async function loadRows(): Promise<ProgressRow[]> {
   }
 }
 
-export function Readers({ entries }: { entries: LibraryEntry[] }) {
+export function Readers({ entries: published }: { entries: LibraryEntry[] }) {
+  const { entries } = useLibrary(published);
   const { status, user } = useAccount();
-  const [readers, setReaders] = useState<Reader[] | null>(null);
+  const [rows, setRows] = useState<ProgressRow[] | null>(null);
   const [error, setError] = useState('');
   const userId = user?.id;
   const total = entries.reduce((sum, entry) => sum + entry.points.length, 0);
 
   useEffect(() => {
-    setReaders(null);
+    setRows(null);
     setError('');
     if (!userId) return;
     let active = true;
     loadRows()
-      .then((rows) => { if (active) setReaders(groupReaders(rows, entries)); })
+      .then((result) => { if (active) setRows(result); })
       .catch((problem) => {
         if (active) setError(problem?.code === '42501' ? 'Only the library owner can see this page.' : 'Progress could not be loaded. Refresh the page to try again.');
       });
     return () => { active = false; };
-  }, [userId, entries]);
+  }, [userId]);
+  const readers = rows && groupReaders(rows, entries);
 
   return (
     <div className="page">

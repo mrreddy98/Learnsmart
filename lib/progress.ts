@@ -1,7 +1,8 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import { EMPTY, itemKey, type Saved } from './items';
+import { deleteStored, storeDocument } from './documents';
+import { EMPTY, itemKey, summarize, type Saved } from './items';
 import type { Mark, Marks, StudyDocument } from './types';
 
 export type { Saved };
@@ -26,6 +27,13 @@ export function read(): Saved {
   try {
     const value = JSON.parse(next ?? '{}');
     current = { ...EMPTY, ...value };
+    // Notes saved by the first version held the full text here.
+    current.notes = current.notes.map((note) => {
+      if (!('study' in note)) return note;
+      const document = note as unknown as StudyDocument;
+      void storeDocument(document);
+      return summarize(document);
+    });
   } catch {
     current = EMPTY;
   }
@@ -86,10 +94,15 @@ export const setExam = (docId: string, date: string, minutes: number) =>
     pending: changed(saved, [itemKey('exam', docId)]),
   }));
 
-export const addNotes = (document: StudyDocument) =>
-  write((saved) => ({ ...saved, notes: [document, ...saved.notes], pending: changed(saved, [itemKey('note', document.id)]) }));
+/** Returns false when the browser could not store the document. */
+export async function addNotes(document: StudyDocument): Promise<boolean> {
+  const stored = await storeDocument(document);
+  write((saved) => ({ ...saved, notes: [summarize(document), ...saved.notes], pending: changed(saved, [itemKey('note', document.id)]) }));
+  return stored;
+}
 
 export function deleteNotes(id: string) {
+  void deleteStored([id]);
   write((saved) => {
     const keys = [itemKey('note', id), itemKey('exam', id), ...Object.keys(saved.marks[id] ?? {}).map((point) => itemKey('mark', id, point))];
     const marks = { ...saved.marks };

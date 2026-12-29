@@ -82,6 +82,7 @@ input:not([type='checkbox']), select, textarea { display: block; width: 100%; mi
 .state-focus { background: var(--highlighter); }
 .paper { --margin: 4rem; min-width: 0; padding: 1.5rem 0; background: linear-gradient(90deg, transparent calc(var(--margin) - 2px), var(--margin-red) calc(var(--margin) - 2px) var(--margin), transparent var(--margin)), var(--paper); }
 .paper section { padding: 1rem 0 1.75rem; }
+.reader .paper section { content-visibility: auto; contain-intrinsic-size: auto 30rem; }
 .paper h2 { padding: 0 1.25rem .7rem calc(var(--margin) + 1.25rem); }
 .paper section > .button { margin: 1rem 1.25rem 0 calc(var(--margin) + 1.25rem); }
 .paper li { border-bottom: 1px solid var(--rule); }
@@ -136,6 +137,21 @@ input:not([type='checkbox']), select, textarea { display: block; width: 100%; mi
 .readers details { grid-column: 1 / -1; }
 .readers summary { color: var(--pen); font-weight: 650; cursor: pointer; }
 .readers details li { padding-inline: 0; }
+
+/* Recovery questions */
+.recovery { display: grid; gap: .9rem; }
+.account-form .recovery + .recovery { padding-top: 1rem; border-top: 1px solid #b2c2de; }
+.recovery-setup { max-width: 38rem; margin: 2rem 0; }
+.recovery-setup p { margin: .5rem 0 1rem; }
+.forgot { margin-top: .75rem; }
+
+/* Add to library */
+fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+legend { padding: 0; font-weight: 650; }
+.choice { display: flex; gap: .7rem; margin-top: .6rem; font-weight: 400; cursor: pointer; }
+input[type='radio']:not([type='checkbox']) { flex: none; width: 1.4rem; min-height: 0; height: 1.4rem; margin: .2rem 0 0; accent-color: var(--pen); }
+.manage-actions { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem 1.25rem; }
+.manage-actions label { flex: 1; min-width: 10rem; }
 
 @media (max-width: 56rem) {
   .library-top, .reader { grid-template-columns: 1fr; }

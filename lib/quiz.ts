@@ -16,3 +16,11 @@ export function scoreByTopic(questions: Question[], answers: number[]): TopicSco
 /** Topics where fewer than 70% of the answers were right. */
 export const weakTopics = (scores: TopicScore[]) =>
   scores.filter(({ right, total }) => right / total < 0.7).map(({ topic }) => topic);
+
+const QUIZ_LENGTH = 20;
+/** Long documents have many questions. Each try asks a different 20, in document order. */
+export function pickQuestions(questions: Question[], random = Math.random): Question[] {
+  if (questions.length <= QUIZ_LENGTH) return questions;
+  const order = questions.map((_, index) => ({ index, key: random() })).sort((a, b) => a.key - b.key);
+  return order.slice(0, QUIZ_LENGTH).map(({ index }) => index).sort((a, b) => a - b).map((index) => questions[index]);
+}

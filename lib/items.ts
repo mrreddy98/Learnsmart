@@ -1,10 +1,11 @@
-import type { Mark, Marks, StudyDocument } from './types';
+import type { LibraryEntry, Mark, Marks, StudyDocument } from './types';
 
 /** Everything a reader saves. */
 export type Saved = {
   marks: Record<string, Marks>;
   exams: Record<string, { date: string; minutes: number }>;
-  notes: StudyDocument[];
+  /** The reader's own notes. The full text is in IndexedDB, because localStorage is too small. */
+  notes: LibraryEntry[];
   /** Changes not yet sent to the reader's account. The number tells newer changes from older ones. */
   pending: Record<string, number>;
   /** The account this copy belongs to, or null before the first sign-in. */
@@ -18,7 +19,13 @@ export const EMPTY: Saved = { marks: {}, exams: {}, notes: [], pending: {}, user
 
 export const itemKey = (kind: Kind, docId: string, itemId = '') => JSON.stringify([kind, docId, itemId]);
 
-/** The current value behind a pending change. Null means it was removed. */
+/** The library entry for a full document. */
+export const summarize = ({ id, subject, title, study }: StudyDocument): LibraryEntry => ({
+  id, subject, title, sections: study.topics.length,
+  points: [...new Set(study.topics.flatMap((topic) => topic.points.map((point) => point.id)))],
+});
+
+/** The current value behind a pending change. Null means it was removed. For notes, this is the summary. */
 export function toItem(saved: Saved, key: string): Item {
   const [kind, doc_id, item_id] = JSON.parse(key) as [Kind, string, string];
   const value =
@@ -46,7 +53,7 @@ export function applyItems(saved: Saved, items: Item[]): Saved {
     } else if (kind === 'exam') {
       if (value) exams[doc_id] = value as Saved['exams'][string];
       else delete exams[doc_id];
-    } else if (value) notes.set(doc_id, value as StudyDocument);
+    } else if (value) notes.set(doc_id, value as LibraryEntry);
     else notes.delete(doc_id);
   }
   return { ...saved, marks, exams, notes: [...notes.values()] };

@@ -47,7 +47,7 @@ def looks_like_heading(line: str) -> bool:
 
 
 def split_sentences(text: str) -> list[str]:
-    parts = re.split(r"(?<=[.!?])\s+(?=[A-Z0-9\"“(])|\n+", text)
+    parts = re.split(r"(?<=[.!?।])\s+(?=[^\sa-z])|\n+", text)
     parts = [re.sub(r"^(?:[-*•]|\d+[.)])\s+", "", part.strip()) for part in parts]
     return [part for part in parts if 30 <= len(part) <= 320 and len(part.split()) >= 5]
 
@@ -85,7 +85,7 @@ def split_sections(notes: str) -> list[Section]:
 
     # Notes with no headings: cut them into even parts and name each by its main word.
     if len(sections) == 1 and not sections[0].title and len(sections[0].sentences) > 6:
-        lines = [part for part in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9\"“(])|\n+", sections[0].body) if part]
+        lines = [part for part in re.split(r"(?<=[.!?।])\s+(?=[^\sa-z])|\n+", sections[0].body) if part]
         size = max(4, min(8, -(-len(lines) // 5)))
         chunks = [" ".join(lines[i : i + size]) for i in range(0, len(lines), size)]
         sections = [Section("", chunk, split_sentences(chunk)) for chunk in chunks]
@@ -118,19 +118,18 @@ def build_basic(notes: str, question_count: int, rng: random.Random | None = Non
     rng = rng or random.Random()
     sections = split_sections(notes)
     counts = Counter(words_of(" ".join(s for section in sections for s in section.sentences)))
-    if sum(len(section.sentences) for section in sections) < 4 or len(counts) < 8:
-        raise NotesError("Add more notes. LearnSmart needs at least four full sentences to work with.")
-
     def score(sentence: str) -> float:
         words = words_of(sentence)
         definition = re.search(r"\b(?:is|are|means|refers to|called|known as)\b", sentence)
         return sum(counts[w] for w in words) / (len(words) + 3) + (0.6 if definition else 0)
 
     topics = make_topics(sections, score)
+    if sum(len(topic.points) for topic in topics) < 3:
+        raise NotesError("Add more notes. LearnSmart needs at least three sentences or list items.")
 
     # Take the best sentence of each topic in turn, so the quiz covers everything.
     queues = [(section.title, sorted(section.sentences, key=score, reverse=True)) for section in sections if section.sentences]
-    order = [(title, q[i]) for i in range(max(len(q) for _, q in queues)) for title, q in queues if i < len(q)]
+    order = [(title, q[i]) for i in range(max((len(q) for _, q in queues), default=0)) for title, q in queues if i < len(q)]
 
     questions: list[Question] = []
     asked: set[str] = set()
@@ -160,6 +159,7 @@ def build_basic(notes: str, question_count: int, rng: random.Random | None = Non
                 source=sentence,
             )
         )
+    # Some documents, such as lists or repeated text, give too few good questions. They still get a checklist.
     if len(questions) < 3:
-        raise NotesError("Add more detail to your notes. There was not enough to write a quiz.")
+        questions = []
     return StudySet(title=title or topics[0].title, mode="basic", topics=topics, questions=questions)

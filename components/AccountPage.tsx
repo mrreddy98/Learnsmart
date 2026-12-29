@@ -1,8 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState, type FormEvent } from 'react';
-import { accountsOn, deleteAccount, signOut, supabase, sync, useAccount } from '@/lib/account';
+import { useState, type FormEvent } from 'react';
+import { accountsOn, deleteAccount, signOut, supabase, sync, useAccount, useOwner } from '@/lib/account';
+
+import { readAnswers, RecoveryFields } from './RecoveryFields';
+import { RecoverySetup } from './RecoverySetup';
 
 const MESSAGES: Record<string, string> = {
   invalid_credentials: 'The email or password is wrong.',
@@ -24,16 +27,7 @@ export function AccountPage() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [unsaved, setUnsaved] = useState(false);
-  const [owner, setOwner] = useState(false);
-  const userId = user?.id;
-
-  useEffect(() => {
-    setOwner(false);
-    if (!userId) return;
-    let active = true;
-    supabase().rpc('is_library_owner').then(({ data }) => { if (active) setOwner(data === true); });
-    return () => { active = false; };
-  }, [userId]);
+  const owner = useOwner();
 
   if (!accountsOn) return <div className="page"><h1>Accounts are not set up</h1><p>Your progress is saved in this browser.</p></div>;
   if (status === 'loading') return <div className="page"><h1>Account</h1><p role="status">Loading…</p></div>;
@@ -48,11 +42,14 @@ export function AccountPage() {
     try {
       if (creating) {
         const name = String(data.get('name')).trim();
+        const answers = readAnswers(data);
         const { data: result, error } = await supabase().auth.signUp({
           email, password, options: { data: { name }, emailRedirectTo: `${window.location.origin}/account` },
         });
         if (error) setMessage(explain(error));
-        else if (!result.session) { setCreating(false); setMessage('Check your email and open the link to finish. If you already have an account, sign in.'); }
+        // If this fails, the account page asks for the questions again.
+        else if (result.session) await supabase().rpc('set_recovery', { current_password: password, answers });
+        else { setCreating(false); setMessage('Check your email and open the link to finish. If you already have an account, sign in.'); }
       } else {
         const { error } = await supabase().auth.signInWithPassword({ email, password });
         if (error) setMessage(explain(error));
@@ -77,8 +74,14 @@ export function AccountPage() {
           {syncing === 'saving' ? 'Saving…' : syncing === 'failed' ? 'Some changes are not saved to your account yet.' : 'Your progress is saved to your account.'}
         </p>
         {syncing === 'failed' && <button type="button" className="button" onClick={() => void sync(true)}>Try again</button>}
-        {owner && <p><Link className="button" href="/readers">See readers’ progress</Link></p>}
+        {owner && (
+          <p className="account-actions">
+            <Link className="button" href="/manage">Add to library</Link>
+            <Link className="button" href="/readers">See readers’ progress</Link>
+          </p>
+        )}
         <p className="notice">The library owner can see your name, your email and how much of each library document you have learnt. They cannot see your own notes.</p>
+        {(status === 'in' && !busy) && <RecoverySetup key={user.id} />}
         {unsaved && syncing === 'failed' && (
           <div className="warning" role="alert">
             <p>Some changes could not be saved. If you sign out now, they will be lost.</p>
@@ -103,15 +106,17 @@ export function AccountPage() {
   }
 
   return (
-    <div className="page">
+    <div className="page" key={creating ? 'create' : 'sign-in'}>
       <h1>{creating ? 'Create an account' : 'Sign in'}</h1>
       <p className="lead">Keep your progress on every device. You can also use LearnSmart without an account.</p>
       <form className="notes-form account-form" onSubmit={submit}>
         {creating && <label>Name <input name="name" autoComplete="name" required maxLength={80} /></label>}
         <label>Email <input name="email" type="email" autoComplete="email" required /></label>
         <label>Password
-          <input name="password" type="password" autoComplete={creating ? 'new-password' : 'current-password'} required minLength={creating ? 8 : undefined} />
+          <input name="password" type="password" autoComplete={creating ? 'new-password' : 'current-password'} required minLength={creating ? 8 : undefined} maxLength={creating ? 72 : undefined} />
         </label>
+        {creating && <p className="notice">Choose 3 questions. If you forget your password, one right answer lets you change it, so pick answers other people do not know.</p>}
+        {creating && <RecoveryFields count={3} />}
         {creating && <p className="notice">Use at least 8 characters. The library owner will see your name, your email and how much of each library document you have learnt. They cannot see your own notes.</p>}
         <button className="button" disabled={busy}>{creating ? 'Create account' : 'Sign in'}</button>
         {message && <p className="warning" role="alert">{message}</p>}
@@ -119,6 +124,7 @@ export function AccountPage() {
       <button type="button" className="link-button" onClick={() => { setCreating(!creating); setMessage(''); }}>
         {creating ? 'I already have an account' : 'Create an account'}
       </button>
+      {!creating && <p className="forgot"><Link href="/reset">Forgot your password?</Link></p>}
     </div>
   );
 }

@@ -3,12 +3,13 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, computed_field
 
-MAX_NOTES = 60_000
+# Characters in one request. The app sends longer documents in parts.
+MAX_NOTES = 400_000
 
 
 class StudyRequest(BaseModel):
     text: str = Field(max_length=MAX_NOTES)
-    question_count: int = Field(default=8, ge=3, le=15)
+    question_count: int | None = Field(default=None, ge=3, le=30)
 
 
 class Point(BaseModel):
