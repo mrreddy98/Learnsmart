@@ -10,8 +10,9 @@ A shared study library. Every document is a checklist: readers tick off what the
 - **Quiz:** each answer shows the line of the document it came from, and weak sections can go to the focus list
 - **Exam plan:** a day-by-day plan for the sections still to learn, with spaced reviews
 - **My notes:** readers can turn their own notes into a private checklist and quiz
+- **Accounts (optional):** readers keep their progress on every device, and library owners see how each reader is doing
 
-There are no accounts yet. Each reader's progress is saved in their own browser.
+Without an account, progress is saved in the reader's own browser.
 
 ## Add documents
 
@@ -24,6 +25,22 @@ Scanned PDFs have no text in them, so they cannot be used. This repository is pu
 ## Basic mode and AI mode
 
 Without a key, LearnSmart picks key sentences and writes fill-in-the-blank questions. Set `GEMINI_API_KEY` to have Gemini write the checklists and quizzes instead. Anything Gemini writes is dropped if its source is not found in the document.
+
+## Turn on accounts
+
+1. Create a project at https://supabase.com.
+2. In its SQL editor, run `supabase/migrations/20261230020000_accounts.sql` once. With the Supabase CLI, use `supabase link` and `supabase db push` instead.
+3. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, then build again. Never use the secret or service_role key.
+4. In Supabase, set the site address under Authentication, URL Configuration.
+5. Supabase's built-in email reaches only your own team. Either connect an email service (SMTP), or turn off "Confirm email" for the Email provider. There is no password reset yet.
+6. Create your own account in the app, then make yourself an owner in the SQL editor:
+
+```sql
+insert into public.library_owners
+select id from auth.users where email = 'you@example.com';
+```
+
+Owners see each reader's name, email and progress on library documents at `/readers`. They cannot see readers' own notes.
 
 ## Run it
 
@@ -51,6 +68,8 @@ npm test
 npm run typecheck
 ```
 
+`tests/database.sql` checks the database access rules in an empty Postgres database.
+
 ## Built with
 
-Next.js, TypeScript, FastAPI, pypdf, python-docx and Gemini. It is set up to deploy on Vercel.
+Next.js, TypeScript, FastAPI, pypdf, python-docx, Gemini and Supabase. It is set up to deploy on Vercel.

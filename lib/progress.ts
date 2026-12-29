@@ -1,23 +1,18 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
+import { EMPTY, itemKey, type Saved } from './items';
 import type { Mark, Marks, StudyDocument } from './types';
 
-/** Everything a reader saves. It stays in their browser. */
-export type Saved = {
-  marks: Record<string, Marks>;
-  exams: Record<string, { date: string; minutes: number }>;
-  notes: StudyDocument[];
-};
+export type { Saved };
 
 const KEY = 'learnsmart-v1';
-const EMPTY: Saved = { marks: {}, exams: {}, notes: [] };
 const listeners = new Set<() => void>();
 let raw: string | null = null;
 let current: Saved = EMPTY;
 let canSave = true;
 
-function read(): Saved {
+export function read(): Saved {
   let next: string | null;
   try {
     next = localStorage.getItem(KEY);
@@ -30,14 +25,14 @@ function read(): Saved {
   raw = next;
   try {
     const value = JSON.parse(next ?? '{}');
-    current = { marks: value.marks ?? {}, exams: value.exams ?? {}, notes: Array.isArray(value.notes) ? value.notes : [] };
+    current = { ...EMPTY, ...value };
   } catch {
     current = EMPTY;
   }
   return current;
 }
 
-function write(change: (saved: Saved) => Saved) {
+export function write(change: (saved: Saved) => Saved) {
   current = change(read());
   try {
     raw = JSON.stringify(current);
@@ -49,7 +44,7 @@ function write(change: (saved: Saved) => Saved) {
   listeners.forEach((listener) => listener());
 }
 
-function subscribe(listener: () => void) {
+export function subscribe(listener: () => void) {
   const onStorage = (event: StorageEvent) => {
     if (event.key === KEY || event.key === null) listener();
   };
@@ -65,6 +60,13 @@ function subscribe(listener: () => void) {
 export const useSaved = (): Saved | null => useSyncExternalStore<Saved | null>(subscribe, read, () => null);
 export const useCanSave = () => useSyncExternalStore(subscribe, () => canSave, () => true);
 
+let version = 0;
+/** Note which items changed, so they can be sent to the reader's account. */
+function changed(saved: Saved, keys: string[]): Saved['pending'] {
+  version = Math.max(version + 1, Date.now());
+  return { ...saved.pending, ...Object.fromEntries(keys.map((key) => [key, version])) };
+}
+
 export function setMarks(docId: string, pointIds: string[], mark: Mark | null) {
   write((saved) => {
     const marks = { ...saved.marks[docId] };
@@ -72,23 +74,29 @@ export function setMarks(docId: string, pointIds: string[], mark: Mark | null) {
       if (mark) marks[id] = mark;
       else delete marks[id];
     }
-    return { ...saved, marks: { ...saved.marks, [docId]: marks } };
+    const pending = changed(saved, pointIds.map((id) => itemKey('mark', docId, id)));
+    return { ...saved, marks: { ...saved.marks, [docId]: marks }, pending };
   });
 }
 
 export const setExam = (docId: string, date: string, minutes: number) =>
-  write((saved) => ({ ...saved, exams: { ...saved.exams, [docId]: { date, minutes } } }));
+  write((saved) => ({
+    ...saved,
+    exams: { ...saved.exams, [docId]: { date, minutes } },
+    pending: changed(saved, [itemKey('exam', docId)]),
+  }));
 
 export const addNotes = (document: StudyDocument) =>
-  write((saved) => ({ ...saved, notes: [document, ...saved.notes] }));
+  write((saved) => ({ ...saved, notes: [document, ...saved.notes], pending: changed(saved, [itemKey('note', document.id)]) }));
 
 export function deleteNotes(id: string) {
   write((saved) => {
+    const keys = [itemKey('note', id), itemKey('exam', id), ...Object.keys(saved.marks[id] ?? {}).map((point) => itemKey('mark', id, point))];
     const marks = { ...saved.marks };
     const exams = { ...saved.exams };
     delete marks[id];
     delete exams[id];
-    return { marks, exams, notes: saved.notes.filter((document) => document.id !== id) };
+    return { ...saved, marks, exams, notes: saved.notes.filter((document) => document.id !== id), pending: changed(saved, keys) };
   });
 }
 

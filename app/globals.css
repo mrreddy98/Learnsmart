@@ -45,7 +45,7 @@ mark { padding: .05em .2em; background: var(--highlighter); color: inherit; }
 .site-header { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem 2rem; padding: .9rem max(1.25rem, calc((100% - 72rem) / 2)); background: var(--pen); color: #fff; }
 .site-header a { color: inherit; text-decoration: none; }
 .brand { margin-right: auto; font-size: 1.5rem; font-weight: 800; letter-spacing: -.03em; }
-.site-header nav { display: flex; gap: 1.5rem; }
+.site-header nav { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
 .site-header nav a { padding: .4rem 0; }
 .site-header nav a:hover { text-decoration: underline; }
 .site-header :focus-visible { outline-color: var(--highlighter); }
@@ -125,6 +125,17 @@ input:not([type='checkbox']), select, textarea { display: block; width: 100%; mi
 .notes-form { display: grid; gap: 1.1rem; max-width: 46rem; margin-top: 2rem; }
 .notes-form .button { justify-self: start; }
 .paper-input { line-height: 2rem; background: repeating-linear-gradient(transparent 0 calc(2rem - 1px), var(--rule) calc(2rem - 1px) 2rem) local, var(--paper); padding-top: 0; }
+
+/* Accounts and readers */
+.account-status, .notice { max-width: 38rem; margin: 1.25rem 0; }
+.account-form { max-width: 26rem; margin-bottom: 1rem; }
+.account-form .notice { margin: 0; font-size: 1rem; }
+.account-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2rem; margin-top: 2rem; }
+.readers { margin-top: 2rem; }
+.readers h2 { font-size: 1.3rem; }
+.readers details { grid-column: 1 / -1; }
+.readers summary { color: var(--pen); font-weight: 650; cursor: pointer; }
+.readers details li { padding-inline: 0; }
 
 @media (max-width: 56rem) {
   .library-top, .reader { grid-template-columns: 1fr; }

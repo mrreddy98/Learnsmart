@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { count, useSaved } from '@/lib/progress';
 import type { LibraryEntry } from '@/lib/types';
 import { ProgressBar } from './ProgressBar';
+import { WhereSaved } from './WhereSaved';
 
 export function Library({ entries }: { entries: LibraryEntry[] }) {
   const saved = useSaved();
@@ -55,7 +56,7 @@ export function Library({ entries }: { entries: LibraryEntry[] }) {
           </ul>
         </section>
       ))}
-      <p className="small">Your progress is saved in this browser only.</p>
+      <WhereSaved />
     </div>
   );
 }

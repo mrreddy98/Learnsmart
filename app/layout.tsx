@@ -3,6 +3,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import '@fontsource-variable/atkinson-hyperlegible-next';
 import './globals.css';
+import { AccountLink } from '@/components/AccountLink';
 import { SaveWarning } from '@/components/SaveWarning';
 
 export const metadata: Metadata = {
@@ -22,6 +23,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <Link href="/">Library</Link>
             <Link href="/focus">Focus list</Link>
             <Link href="/notes">My notes</Link>
+            <AccountLink />
           </nav>
         </header>
         <SaveWarning />
