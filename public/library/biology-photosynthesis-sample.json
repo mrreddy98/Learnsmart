@@ -1,0 +1,202 @@
+{
+ "id": "biology-photosynthesis-sample",
+ "subject": "Biology",
+ "title": "Photosynthesis (sample)",
+ "study": {
+  "title": "Photosynthesis",
+  "mode": "basic",
+  "notice": null,
+  "topics": [
+   {
+    "title": "Photosynthesis",
+    "body": "Photosynthesis is the process plants use to turn light energy into chemical energy.\nIt takes place in the chloroplasts, which contain a green pigment called chlorophyll.\nChlorophyll absorbs red and blue light and reflects green light.",
+    "points": [
+     {
+      "text": "Photosynthesis is the process plants use to turn light energy into chemical energy.",
+      "source": "Photosynthesis is the process plants use to turn light energy into chemical energy.",
+      "id": "8c4b96fd7c70"
+     },
+     {
+      "text": "It takes place in the chloroplasts, which contain a green pigment called chlorophyll.",
+      "source": "It takes place in the chloroplasts, which contain a green pigment called chlorophyll.",
+      "id": "32660215d501"
+     },
+     {
+      "text": "Chlorophyll absorbs red and blue light and reflects green light.",
+      "source": "Chlorophyll absorbs red and blue light and reflects green light.",
+      "id": "afd40a6636c8"
+     }
+    ]
+   },
+   {
+    "title": "Light reactions",
+    "body": "The light reactions happen in the thylakoid membranes of the chloroplast.\nWater molecules are split, which releases oxygen as a waste product.\nThe energy captured is stored in ATP and NADPH molecules.",
+    "points": [
+     {
+      "text": "The light reactions happen in the thylakoid membranes of the chloroplast.",
+      "source": "The light reactions happen in the thylakoid membranes of the chloroplast.",
+      "id": "99ff722cc303"
+     },
+     {
+      "text": "Water molecules are split, which releases oxygen as a waste product.",
+      "source": "Water molecules are split, which releases oxygen as a waste product.",
+      "id": "761f9a22d59c"
+     },
+     {
+      "text": "The energy captured is stored in ATP and NADPH molecules.",
+      "source": "The energy captured is stored in ATP and NADPH molecules.",
+      "id": "b932e543062b"
+     }
+    ]
+   },
+   {
+    "title": "Calvin cycle",
+    "body": "The Calvin cycle takes place in the stroma of the chloroplast.\nThe enzyme rubisco fixes carbon dioxide into organic molecules.\nATP and NADPH from the light reactions provide the energy to build glucose.",
+    "points": [
+     {
+      "text": "The Calvin cycle takes place in the stroma of the chloroplast.",
+      "source": "The Calvin cycle takes place in the stroma of the chloroplast.",
+      "id": "b15c0f82eef3"
+     },
+     {
+      "text": "The enzyme rubisco fixes carbon dioxide into organic molecules.",
+      "source": "The enzyme rubisco fixes carbon dioxide into organic molecules.",
+      "id": "f177a19b83bf"
+     },
+     {
+      "text": "ATP and NADPH from the light reactions provide the energy to build glucose.",
+      "source": "ATP and NADPH from the light reactions provide the energy to build glucose.",
+      "id": "93644ebe3ee2"
+     }
+    ]
+   },
+   {
+    "title": "Limiting factors",
+    "body": "A limiting factor is the condition in shortest supply that holds back the rate of photosynthesis.\nLight intensity, carbon dioxide concentration and temperature are the main limiting factors.\nAt high temperatures the enzymes lose their shape and the rate falls sharply.",
+    "points": [
+     {
+      "text": "A limiting factor is the condition in shortest supply that holds back the rate of photosynthesis.",
+      "source": "A limiting factor is the condition in shortest supply that holds back the rate of photosynthesis.",
+      "id": "795394bd3b3c"
+     },
+     {
+      "text": "Light intensity, carbon dioxide concentration and temperature are the main limiting factors.",
+      "source": "Light intensity, carbon dioxide concentration and temperature are the main limiting factors.",
+      "id": "f0e918cb45f1"
+     },
+     {
+      "text": "At high temperatures the enzymes lose their shape and the rate falls sharply.",
+      "source": "At high temperatures the enzymes lose their shape and the rate falls sharply.",
+      "id": "f2e3a36f640b"
+     }
+    ]
+   }
+  ],
+  "questions": [
+   {
+    "topic": "Photosynthesis",
+    "question": "Photosynthesis is the process plants use to turn _____ energy into chemical energy.",
+    "options": [
+     "limiting",
+     "carbon",
+     "chlorophyll",
+     "light"
+    ],
+    "answer_index": 3,
+    "explanation": "The missing word is “light”.",
+    "source": "Photosynthesis is the process plants use to turn light energy into chemical energy."
+   },
+   {
+    "topic": "Light reactions",
+    "question": "The _____ captured is stored in ATP and NADPH molecules.",
+    "options": [
+     "rate",
+     "chloroplast",
+     "energy",
+     "happen"
+    ],
+    "answer_index": 2,
+    "explanation": "The missing word is “energy”.",
+    "source": "The energy captured is stored in ATP and NADPH molecules."
+   },
+   {
+    "topic": "Calvin cycle",
+    "question": "ATP and NADPH from the light _____ provide the energy to build glucose.",
+    "options": [
+     "reactions",
+     "membranes",
+     "photosynthesis",
+     "plants"
+    ],
+    "answer_index": 0,
+    "explanation": "The missing word is “reactions”.",
+    "source": "ATP and NADPH from the light reactions provide the energy to build glucose."
+   },
+   {
+    "topic": "Limiting factors",
+    "question": "Light intensity, carbon dioxide concentration and temperature are the main _____ factors.",
+    "options": [
+     "limiting",
+     "chlorophyll",
+     "captured",
+     "rate"
+    ],
+    "answer_index": 0,
+    "explanation": "The missing word is “limiting”.",
+    "source": "Light intensity, carbon dioxide concentration and temperature are the main limiting factors."
+   },
+   {
+    "topic": "Photosynthesis",
+    "question": "_____ absorbs red and blue light and reflects green light.",
+    "options": [
+     "nadph",
+     "temperature",
+     "dioxide",
+     "chlorophyll"
+    ],
+    "answer_index": 3,
+    "explanation": "The missing word is “chlorophyll”.",
+    "source": "Chlorophyll absorbs red and blue light and reflects green light."
+   },
+   {
+    "topic": "Light reactions",
+    "question": "Water _____ are split, which releases oxygen as a waste product.",
+    "options": [
+     "absorbs",
+     "reactions",
+     "molecules",
+     "membranes"
+    ],
+    "answer_index": 2,
+    "explanation": "The missing word is “molecules”.",
+    "source": "Water molecules are split, which releases oxygen as a waste product."
+   },
+   {
+    "topic": "Calvin cycle",
+    "question": "The enzyme rubisco fixes carbon _____ into organic molecules.",
+    "options": [
+     "limiting",
+     "contain",
+     "nadph",
+     "dioxide"
+    ],
+    "answer_index": 3,
+    "explanation": "The missing word is “dioxide”.",
+    "source": "The enzyme rubisco fixes carbon dioxide into organic molecules."
+   },
+   {
+    "topic": "Limiting factors",
+    "question": "A limiting factor is the condition in shortest supply that holds back the rate of _____.",
+    "options": [
+     "molecules",
+     "photosynthesis",
+     "chloroplasts",
+     "factors"
+    ],
+    "answer_index": 1,
+    "explanation": "The missing word is “photosynthesis”.",
+    "source": "A limiting factor is the condition in shortest supply that holds back the rate of photosynthesis."
+   }
+  ]
+ }
+}
